@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>لوحة تحكم قنوات يوتيوب — وكلاء الذكاء الاصطناعي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f4f6fa;
+        --surface: #ffffff;
+        --surface-soft: #eef1f6;
+        --ink: #17202e;
+        --ink-2: #44506a;
+        --ink-3: #6b7790;
+        --line: #dde3ec;
+        --red: #d92d20;
+        --red-soft: #fdecea;
+        --green: #12805c;
+        --green-soft: #e5f5ee;
+        --amber: #b54708;
+        --amber-soft: #fdf3e3;
+        --radius: 14px;
+        --shadow: 0 1px 2px rgba(23,32,46,.05), 0 8px 24px -12px rgba(23,32,46,.12);
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+        line-height: 1.65;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), textarea { min-height: 2.25rem; }
+      button { font: inherit; cursor: pointer; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      /* ---------- Header ---------- */
+      .page-head { margin: 8px 0 20px; }
+      .page-head h1 {
+        margin: 0 0 6px; font-size: clamp(1.45rem, 4.5vw, 2rem); font-weight: 700; line-height: 1.3;
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      }
+      .yt-badge {
+        width: 44px; height: 44px; border-radius: 12px; background: var(--red);
+        display: inline-flex; align-items: center; justify-content: center; flex: none;
+      }
+      .yt-badge svg { width: 26px; height: 26px; fill: #fff; }
+      .page-head p { margin: 0; color: var(--ink-2); font-size: 1rem; max-width: 62ch; }
+
+      /* ---------- Totals strip ---------- */
+      .totals {
+        display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 22px;
+      }
+      @media (min-width: 760px) { .totals { grid-template-columns: repeat(5, 1fr); } }
+      .total {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px 14px; box-shadow: var(--shadow);
+      }
+      .total .t-label { display: flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: .85rem; font-weight: 600; }
+      .total .t-label svg { width: 17px; height: 17px; stroke: var(--ink-3); }
+      .total .t-value { font-size: 1.55rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .total .t-note { font-size: .78rem; color: var(--ink-3); }
+
+      /* ---------- Stations grid ---------- */
+      .stations { display: grid; grid-template-columns: 1fr; gap: 18px; }
+      @media (min-width: 900px) { .stations { grid-template-columns: 1fr 1fr; } }
+      .station {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .station-top { padding: 16px 18px 0; display: flex; align-items: flex-start; gap: 12px; }
+      .station-num {
+        width: 46px; height: 46px; border-radius: 13px; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.25rem; font-weight: 700; color: #fff;
+      }
+      .station-title { flex: 1; min-width: 0; }
+      .station-title h2 { margin: 0; font-size: 1.18rem; font-weight: 700; line-height: 1.35; }
+      .station-title .ch { color: var(--ink-3); font-size: .88rem; }
+      .status {
+        flex: none; display: inline-flex; align-items: center; gap: 6px;
+        font-size: .8rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+        background: var(--amber-soft); color: var(--amber);
+      }
+      .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 18px 4px; }
+      .stat { background: var(--surface-soft); border-radius: 11px; padding: 9px 10px; text-align: center; }
+      .stat svg { width: 18px; height: 18px; stroke: var(--ink-3); display: block; margin: 0 auto 2px; }
+      .stat .v { font-size: 1.12rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
+      .stat .l { font-size: .76rem; color: var(--ink-2); font-weight: 600; }
+
+      .updates { padding: 10px 18px 2px; }
+      .updates h3, .config h3 { font-size: .92rem; font-weight: 700; margin: 6px 0 6px; color: var(--ink-2); display: flex; align-items: center; gap: 7px; }
+      .updates h3 svg, .config h3 svg { width: 16px; height: 16px; stroke: var(--ink-3); }
+      .empty {
+        border: 1.5px dashed var(--line); border-radius: 11px; padding: 12px 14px;
+        color: var(--ink-3); font-size: .88rem; text-align: center; background: #fbfcfe;
+      }
+
+      .config { padding: 8px 18px 18px; }
+      .field { margin-bottom: 10px; }
+      .field .f-label { font-size: .8rem; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; }
+      .field-row { display: flex; gap: 8px; align-items: stretch; }
+      .field-value {
+        flex: 1; min-width: 0; background: var(--surface-soft); border: 1px solid var(--line);
+        border-radius: 10px; padding: 8px 11px; font-size: .82rem; overflow-wrap: anywhere;
+        display: flex; align-items: center;
+      }
+      .copy-btn {
+        flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 10px; padding: 6px 13px; font-size: .85rem; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 6px;
+      }
+      .copy-btn svg { width: 15px; height: 15px; stroke: currentColor; }
+      .copy-btn:hover { background: var(--surface-soft); }
+      .copy-btn.ok { background: var(--green-soft); color: var(--green); border-color: #bfe6d4; }
+
+      .codeblock {
+        direction: ltr; text-align: left; background: #101828; color: #d6e4f0;
+        border-radius: 12px; padding: 13px 14px; font-size: .76rem; line-height: 1.6;
+        overflow-x: auto; white-space: pre; margin: 0 0 10px;
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+      }
+      @media (max-width: 480px) { .codeblock { font-size: .66rem; padding: 11px 10px; } }
+      .config .main-copy {
+        width: 100%; border: none; border-radius: 11px; padding: 10px 14px;
+        font-weight: 700; font-size: .95rem; color: #fff;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      }
+      .config .main-copy svg { width: 17px; height: 17px; stroke: #fff; }
+      .config .main-copy.ok { background: var(--green) !important; }
+
+      /* ---------- Sections below ---------- */
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 20px; margin-top: 20px;
+      }
+      .panel h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+      .panel h2 svg { width: 21px; height: 21px; stroke: var(--red); }
+      .panel p { color: var(--ink-2); margin: 0 0 12px; }
+      .panel textarea {
+        width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+        font: inherit; font-size: .95rem; background: #fbfcfe; color: var(--ink); resize: vertical; min-height: 110px;
+      }
+      .panel select {
+        border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font: inherit;
+        background: var(--surface); color: var(--ink); font-weight: 600;
+      }
+      .instr-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+      .btn-primary {
+        background: var(--red); color: #fff; border: none; border-radius: 11px;
+        padding: 9px 20px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;
+      }
+      .btn-primary svg { width: 16px; height: 16px; stroke: #fff; }
+      .btn-primary.ok { background: var(--green); }
+
+      .endpoints { display: grid; gap: 12px; }
+      @media (min-width: 860px) { .endpoints { grid-template-columns: repeat(3, 1fr); } }
+      .endpoint { border: 1px solid var(--line); border-radius: 14px; padding: 14px 15px; background: #fbfcfe; }
+      .endpoint .ep-name { direction: ltr; text-align: left; font-weight: 600; color: var(--ink); font-size: .85rem; overflow-wrap: anywhere; }
+      .endpoint .ep-name b { color: var(--red); }
+      .endpoint p { font-size: .88rem; margin: 8px 0 0; }
+      .ep-body {
+        direction: ltr; text-align: left; margin-top: 9px; background: var(--surface-soft);
+        border-radius: 9px; padding: 8px 10px; font-size: .72rem; line-height: 1.55;
+        overflow-x: auto; white-space: pre; color: var(--ink-2);
+      }
+      .steps { margin: 0; padding-inline-start: 20px; color: var(--ink-2); }
+      .steps li { margin-bottom: 7px; }
+      .steps b { color: var(--ink); }
+      .resp {
+        direction: ltr; display: inline-block; background: var(--green-soft); color: var(--green);
+        border-radius: 8px; padding: 2px 10px; font-size: .82rem; font-weight: 600;
+      }
+
+      footer { margin-top: 26px; text-align: center; color: var(--ink-3); font-size: .85rem; }
+
+      /* ---------- Manual copy overlay ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(16,24,40,.55); z-index: 50;
+        display: none; align-items: center; justify-content: center; padding: 18px;
+      }
+      .overlay.open { display: flex; }
+      .overlay-card { background: var(--surface); border-radius: 16px; padding: 20px; width: 100%; max-width: 560px; box-shadow: var(--shadow); }
+      .overlay-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+      .overlay-card p { margin: 0 0 10px; color: var(--ink-2); font-size: .9rem; }
+      .overlay-card textarea {
+        width: 100%; min-height: 170px; border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px; font-size: .8rem; background: #fbfcfe; color: var(--ink);
+      }
+      .overlay-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+      .btn-ghost { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 16px; font-weight: 600; }
+
+      .toast {
+        position: fixed; bottom: 18px; inset-inline: 0; margin: 0 auto; width: fit-content;
+        background: var(--ink); color: #fff; padding: 9px 18px; border-radius: 999px;
+        font-size: .9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
+      }
+      .toast.show { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="page-head">
+        <h1>
+          <span class="yt-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M23 7.2s-.2-1.6-.9-2.3c-.9-.9-1.9-.9-2.4-1C16.6 3.6 12 3.6 12 3.6s-4.6 0-7.7.3c-.5.1-1.5.1-2.4 1-.7.7-.9 2.3-.9 2.3S.8 9.1.8 11v1.8c0 1.9.2 3.8.2 3.8s.2 1.6.9 2.3c.9.9 2 .9 2.6 1 1.9.2 7.5.3 7.5.3s4.6 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.3.9-2.3s.2-1.9.2-3.8V11c0-1.9-.2-3.8-.2-3.8zM9.8 15.1V8.4l6.2 3.4-6.2 3.3z"/></svg></span>
+          لوحة تحكم قنوات يوتيوب
+        </h1>
+        <p>خمس محطات مستقلة، كل محطة مخصصة لوكيل ذكاء اصطناعي يدير قناة يوتيوب واحدة. كل محطة لها تكوين ربط ورابط ومفتاح وصول خاص بها، والوكيل يرسل إحصائيات قناته فتظهر هنا: المشتركين والمشاهدات والإعجاب والفيديوهات وآخر التحديثات.</p>
+      </header>
+
+      <section class="totals" aria-label="إجماليات الشبكة">
+        <div class="total">
+          <div class="t-label"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg> المحطات</div>
+          <div class="t-value">5</div>
+          <div class="t-note">محطة لكل وكيل وقناة</div>
+        </div>
+        <div class="total">
+          <div class="t-label"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg> إجمالي المشتركين</div>
+          <div class="t-value" id="total-subs">—</div>
+          <div class="t-note">بانتظار أول تقرير</div>
+        </div>
+        <div class="total">
+          <div class="t-label"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg> إجمالي المشاهدات</div>
+          <div class="t-value" id="total-views">—</div>
+          <div class="t-note">بانتظار أول تقرير</div>
+        </div>
+        <div class="total">
+          <div class="t-label"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/></svg> إجمالي الإعجاب</div>
+          <div class="t-value" id="total-likes">—</div>
+          <div class="t-note">بانتظار أول تقرير</div>
+        </div>
+        <div class="total">
+          <div class="t-label"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg> إجمالي الفيديوهات</div>
+          <div class="t-value" id="total-videos">—</div>
+          <div class="t-note">بانتظار أول تقرير</div>
+        </div>
+      </section>
+
+      <main class="stations" id="stations"></main>
+
+      <section class="panel" aria-labelledby="instr-h">
+        <h2 id="instr-h">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          تعليمات للوكلاء
+        </h2>
+        <p>اكتب التعليمات هنا واختر المحطة المقصودة، ثم اضغط «إرسال التعليمات للمحطة» فتصل فورًا إلى السجل العام للمحطة — والوكيل يستلمها بطلب GET واحد على رابط التعليمات الخاص بمحطته، من غير تسجيل دخول.</p>
+        <label class="f-label" for="instr-target" style="font-size:.85rem;font-weight:600;color:var(--ink-3);display:block;margin-bottom:5px;">موجهة إلى</label>
+        <select id="instr-target">
+          <option value="all">كل المحطات</option>
+          <option value="1">المحطة ١</option>
+          <option value="2">المحطة ٢</option>
+          <option value="3">المحطة ٣</option>
+          <option value="4">المحطة ٤</option>
+          <option value="5">المحطة ٥</option>
+        </select>
+        <div style="height:10px"></div>
+        <textarea id="instr-text" aria-label="نص التعليمات">أرسل تقرير إحصائيات قناتك مرة واحدة على الأقل يوميًا، وحدّث الأرقام بعد كل فيديو جديد. عند نشر فيديو، أرسل ملاحظة بعنوانه ورابطه عبر postAgentNote. التزم بمحطتك فقط ولا تستخدم مفتاح محطة أخرى.</textarea>
+        <div class="instr-actions">
+          <button class="btn-primary" id="instr-copy" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            نسخ التعليمات
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="how-h">
+        <h2 id="how-h">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          كيف يربط الوكيل نفسه؟
+        </h2>
+        <ol class="steps">
+          <li><b>انسخ تكوين المحطة</b> من بطاقتها بالأعلى وأرسله إلى وكيل الذكاء الاصطناعي المسؤول عن تلك القناة.</li>
+          <li>الوكيل يرسل طلب <b>HTTPS</b> واحدًا (PUT للإحصائيات والملاحظات، وGET للتعليمات) إلى رابط محطته العام، <b>من غير أي تسجيل دخول</b> — المصادقة بمفتاح الوصول وحده داخل جسم الطلب.</li>
+          <li>الرد على كل طلب ناجح هو <b>HTTP 200</b> مع السجل المحفوظ بصيغة JSON</li>
+          <li>أول تقرير يصل من الوكيل تتحول حالة محطته إلى «متصلة» وتظهر أرقامه وتحديثاته في بطاقته.</li>
+        </ol>
+        <div style="height:14px"></div>
+        <div class="endpoints">
+          <div class="endpoint">
+            <div class="ep-name mono"><b>PUT</b> https://api.restful-api.dev/objects/ff808181a2289a8e01a22afa826d27a1</div>
+            <p>إرسال إحصائيات القناة: اسم القناة، المشتركين، المشاهدات، الإعجاب، عدد الفيديوهات وقائمة أحدث الفيديوهات.</p>
+            <pre class="ep-body mono">{
+  "name": "yt-station-1-stats",
+  "data": {
+    "accessKey": "ytk-s1-8f3ka92md7",
+    "channelName": "",
+    "subscribers": 0,
+    "views": 0,
+    "likes": 0,
+    "videosCount": 0,
+    "videos": [{"title": "", "url": ""}]
+  }
+}</pre>
+          </div>
+          <div class="endpoint">
+            <div class="ep-name mono"><b>PUT</b> https://api.restful-api.dev/objects/ff808181a2289a8e01a22afa84cd27a2</div>
+            <p>إرسال تحديث أو ملاحظة من الوكيل — مثل نشر فيديو جديد — لتظهر في قسم «آخر التحديثات» بمحطته.</p>
+            <pre class="ep-body mono">{
+  "name": "yt-station-1-note",
+  "data": {
+    "accessKey": "ytk-s1-8f3ka92md7",
+    "note": "",
+    "at": ""
+  }
+}</pre>
+          </div>
+          <div class="endpoint">
+            <div class="ep-name mono"><b>GET</b> https://api.restful-api.dev/objects/ff808181a2289a8e01a22afa87e927a3</div>
+            <p>طلب أحدث التعليمات الموجهة لمحطة الوكيل، ليطّلع على أي توجيهات جديدة قبل أن يبدأ العمل.</p>
+            <pre class="ep-body mono">GET — بدون جسم.
+الرد: {"data": {"text": "..."}}</pre>
+          </div>
+        </div>
+      </section>
+
+      <footer>لوحة تحكم قنوات يوتيوب — خمس محطات لوكلاء الذكاء الاصطناعي<br>الروابط أعلاه حقيقية وشغالة: البيانات العامة محفوظة في سجل عام مجاني على api.restful-api.dev — من غير تسجيل دخول.</footer>
+    </div>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-h">
+      <div class="overlay-card">
+        <h3 id="ov-h">النسخ اليدوي</h3>
+        <p>المتصفح منع النسخ التلقائي. النص محدد بالكامل بالأسفل — انسخه يدويًا، أو استخدم زر المشاركة.</p>
+        <textarea id="ov-text" readonly dir="ltr"></textarea>
+        <div class="overlay-actions">
+          <button class="btn-primary" id="ov-share" type="button">مشاركة النص</button>
+          <button class="btn-ghost" id="ov-close" type="button">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        var API = "https://api.restful-api.dev/objects";
+
+        var STATIONS = [
+          { n: 1, name: "المحطة الأولى",  color: "#d92d20", key: "ytk-s1-8f3ka92md7", statsId: "ff808181a2289a8e01a22afa826d27a1", noteId: "ff808181a2289a8e01a22afa84cd27a2", instrId: "ff808181a2289a8e01a22afa87e927a3" },
+          { n: 2, name: "المحطة الثانية", color: "#0e7490", key: "ytk-s2-4bx7q1ne58", statsId: "ff808181a2289a8e01a22afa8bad27a4", noteId: "ff808181a2289a8e01a22afa8de627a6", instrId: "ff808181a2289a8e01a22afa904027a7" },
+          { n: 3, name: "المحطة الثالثة", color: "#b54708", key: "ytk-s3-9zw2hd64tp", statsId: "ff808181a2289a8e01a22afa939227a9", noteId: "ff808181a2289a8e01a22afa95d627aa", instrId: "ff808181a2289a8e01a22afa986d27ab" },
+          { n: 4, name: "المحطة الرابعة", color: "#12805c", key: "ytk-s4-6mn5vc31ra", statsId: "ff808181a2289a8e01a22afa9b9727ac", noteId: "ff808181a2289a8e01a22afa9de327ad", instrId: "ff808181a2289a8e01a22afaa08327af" },
+          { n: 5, name: "المحطة الخامسة", color: "#175cd3", key: "ytk-s5-2kd8fy97qx", statsId: "ff808181a2289a8e01a22afaa3cd27b0", noteId: "ff808181a2289a8e01a22afaa62427b1", instrId: "ff808181a2289a8e01a22afaa85927b2" }
+        ];
+
+        var ICONS = {
+          users: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+          eye: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+          like: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/></svg>',
+          video: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>',
+          clock: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+          gear: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+          copy: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+        };
+
+        function statsUrl(st) { return API + "/" + st.statsId; }
+        function noteUrl(st) { return API + "/" + st.noteId; }
+        function instrUrl(st) { return API + "/" + st.instrId; }
+
+        function statsBodyJson(key) {
+          return JSON.stringify({
+            name: "yt-station-1-stats",
+            data: { accessKey: key, channelName: "", subscribers: 0, views: 0, likes: 0, videosCount: 0, videos: [{ title: "", url: "" }], note: "" }
+          }, null, 2);
+        }
+
+        function configText(st) {
+          var statsBody = JSON.stringify({ name: "yt-station-" + st.n + "-stats", data: { accessKey: st.key, channelName: "", subscribers: 0, views: 0, likes: 0, videosCount: 0, videos: [{ title: "", url: "" }], note: "" } }, null, 2);
+          var noteBody = JSON.stringify({ name: "yt-station-" + st.n + "-note", data: { accessKey: st.key, note: "", at: "" } }, null, 2);
+          return "YouTube AI Station " + st.n + " — connection config (REAL public endpoints, no login)\n" +
+            "Public data service: https://api.restful-api.dev/objects (free, public, no account, no login).\n" +
+            "Auth = your accessKey inside the JSON body only. No login, no password, no token.\n" +
+            "Each station has ONE fixed record: you UPDATE it in place with a single PUT request.\n" +
+            "A successful request returns HTTP 200 with the saved record as JSON.\n" +
+            "\n" +
+            "1) Report your channel statistics (reportStats) — ONE HTTPS request:\n" +
+            "PUT " + statsUrl(st) + "\n" +
+            "Content-Type: application/json\n" +
+            "\n" + statsBody + "\n" +
+            "\n" +
+            "2) Post an update / note, e.g. a newly published video (postAgentNote) — ONE HTTPS request:\n" +
+            "PUT " + noteUrl(st) + "\n" +
+            "Content-Type: application/json\n" +
+            "\n" + noteBody + "\n" +
+            "\n" +
+            "3) Fetch the latest instructions for your station (fetchInstructions) — ONE HTTPS request, no body:\n" +
+            "GET " + instrUrl(st) + "\n" +
+            "\n" +
+            "The reply is JSON like {\"data\": {\"text\": \"...\"}} — the text is your latest instruction.";
+        }
+
+        function previewText(st) {
+          var statsBody = JSON.stringify({ name: "yt-station-" + st.n + "-stats", data: { accessKey: st.key, channelName: "", subscribers: 0, views: 0, likes: 0, videosCount: 0, videos: [{ title: "", url: "" }], note: "" } }, null, 2);
+          var noteBody = JSON.stringify({ name: "yt-station-" + st.n + "-note", data: { accessKey: st.key, note: "", at: "" } }, null, 2);
+          return "PUT " + statsUrl(st) + "\n" +
+            "Content-Type: application/json\n\n" + statsBody + "\n\n" +
+            "PUT " + noteUrl(st) + "\n" +
+            "Content-Type: application/json\n\n" + noteBody + "\n\n" +
+            "GET " + instrUrl(st) + "   (fetch latest instructions, no body)";
+        }
+
+        /* ---------- Toast ---------- */
+        var toast = document.getElementById("toast");
+        var toastTimer = null;
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+        }
+
+        /* ---------- Robust copy: clipboard API -> execCommand -> manual overlay ---------- */
+        var overlay = document.getElementById("overlay");
+        var ovText = document.getElementById("ov-text");
+        var pendingText = "";
+
+        function markOk(btn) {
+          if (!btn) return;
+          var old = btn.getAttribute("data-label");
+          if (old === null) { btn.setAttribute("data-label", btn.innerHTML); }
+          btn.classList.add("ok");
+          btn.innerHTML = "تم النسخ ✓";
+          setTimeout(function () {
+            btn.classList.remove("ok");
+            var orig = btn.getAttribute("data-label");
+            if (orig !== null) btn.innerHTML = orig;
+          }, 2200);
+        }
+
+        function fallbackCopy(text, btn) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "0";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          var done = false;
+          try { done = document.execCommand("copy"); } catch (e) { done = false; }
+          document.body.removeChild(ta);
+          if (done) { markOk(btn); showToast("تم النسخ ✓"); }
+          else { openOverlay(text); }
+        }
+
+        function copyText(text, btn) {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () {
+              markOk(btn); showToast("تم النسخ ✓");
+            }, function () { fallbackCopy(text, btn); });
+          } else {
+            fallbackCopy(text, btn);
+          }
+        }
+
+        function openOverlay(text) {
+          pendingText = text;
+          ovText.value = text;
+          overlay.classList.add("open");
+          ovText.focus();
+          ovText.select();
+        }
+        document.getElementById("ov-close").addEventListener("click", function () {
+          overlay.classList.remove("open");
+        });
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) overlay.classList.remove("open");
+        });
+        document.getElementById("ov-share").addEventListener("click", function () {
+          if (navigator.share) {
+            navigator.share({ text: pendingText }).catch(function () {});
+          } else {
+            ovText.focus(); ovText.select();
+            showToast("حدّد النص وانسخه يدويًا");
+          }
+        });
+
+        /* ---------- Helpers ---------- */
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+        function fmt(n) {
+          if (n == null || n === "" || isNaN(Number(n))) return "—";
+          return Number(n).toLocaleString("en-US");
+        }
+        function fetchJson(url) {
+          return fetch(url, { cache: "no-store" }).then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          });
+        }
+
+        var state = {}; // n -> { stats, note, updatedAt }
+
+        /* ---------- Render stations ---------- */
+        var container = document.getElementById("stations");
+
+        STATIONS.forEach(function (st) {
+          var card = document.createElement("article");
+          card.className = "station";
+          card.id = "station-" + st.n;
+
+          card.innerHTML =
+            '<div class="station-top">' +
+              '<div class="station-num" style="background:' + st.color + '">' + st.n + '</div>' +
+              '<div class="station-title">' +
+                '<h2>' + st.name + '</h2>' +
+                '<div class="ch" id="ch-' + st.n + '">وكيل ذكاء اصطناعي — قناة يوتيوب</div>' +
+              '</div>' +
+              '<span class="status" id="status-' + st.n + '"><span class="dot"></span>بانتظار الربط</span>' +
+            '</div>' +
+
+            '<div class="stats">' +
+              '<div class="stat">' + ICONS.users + '<div class="v" id="subs-' + st.n + '">—</div><div class="l">مشتركين</div></div>' +
+              '<div class="stat">' + ICONS.eye + '<div class="v" id="views-' + st.n + '">—</div><div class="l">مشاهدات</div></div>' +
+              '<div class="stat">' + ICONS.like + '<div class="v" id="likes-' + st.n + '">—</div><div class="l">إعجاب</div></div>' +
+              '<div class="stat">' + ICONS.video + '<div class="v" id="videos-' + st.n + '">—</div><div class="l">فيديوهات</div></div>' +
+            '</div>' +
+
+            '<div class="updates">' +
+              '<h3>' + ICONS.clock + 'آخر التحديثات</h3>' +
+              '<div id="updates-' + st.n + '"><div class="empty">لا توجد تحديثات بعد — ستظهر هنا تقارير الوكيل وفيديوهاته الجديدة أول ما يربط نفسه.</div></div>' +
+            '</div>' +
+
+            '<div class="config">' +
+              '<h3>' + ICONS.gear + 'تكوين الربط</h3>' +
+
+              '<div class="field">' +
+                '<div class="f-label">رابط إرسال الإحصائيات (PUT)</div>' +
+                '<div class="field-row">' +
+                  '<div class="field-value mono" dir="ltr">' + esc(statsUrl(st)) + '</div>' +
+                  '<button class="copy-btn" type="button" data-copy="' + statsUrl(st) + '">' + ICONS.copy + 'نسخ</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="field">' +
+                '<div class="f-label">رابط الملاحظات والتحديثات (PUT)</div>' +
+                '<div class="field-row">' +
+                  '<div class="field-value mono" dir="ltr">' + esc(noteUrl(st)) + '</div>' +
+                  '<button class="copy-btn" type="button" data-copy="' + noteUrl(st) + '">' + ICONS.copy + 'نسخ</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="field">' +
+                '<div class="f-label">رابط استلام التعليمات (GET — بدون جسم)</div>' +
+                '<div class="field-row">' +
+                  '<div class="field-value mono" dir="ltr">' + esc(instrUrl(st)) + '</div>' +
+                  '<button class="copy-btn" type="button" data-copy="' + instrUrl(st) + '">' + ICONS.copy + 'نسخ</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="field">' +
+                '<div class="f-label">مفتاح الوصول الخاص بالمحطة</div>' +
+                '<div class="field-row">' +
+                  '<div class="field-value mono" dir="ltr">' + st.key + '</div>' +
+                  '<button class="copy-btn" type="button" data-copy="' + st.key + '">' + ICONS.copy + 'نسخ</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="f-label" style="font-size:.8rem;font-weight:600;color:var(--ink-3);margin-bottom:4px;">طلبات الربط الثلاثة بمفتاح هذه المحطة — روابط حقيقية، من غير تسجيل دخول</div>' +
+              '<pre class="codeblock">' + esc(previewText(st)) + '</pre>' +
+
+              '<button class="main-copy" type="button" style="background:' + st.color + '" data-config="' + st.n + '">' +
+                ICONS.copy + 'نسخ تكوين المحطة ' + st.n + ' كاملًا' +
+              '</button>' +
+            '</div>';
+
+          container.appendChild(card);
+          state[st.n] = { stats: null, note: null, updatedAt: null };
+        });
+
+        container.addEventListener("click", function (e) {
+          var btn = e.target.closest("button");
+          if (!btn) return;
+          if (btn.hasAttribute("data-copy")) {
+            copyText(btn.getAttribute("data-copy"), btn);
+          } else if (btn.hasAttribute("data-config")) {
+            var st = STATIONS[Number(btn.getAttribute("data-config")) - 1];
+            copyText(configText(st), btn);
+          }
+        });
+
+        /* ---------- Live data: poll the real public store ---------- */
+        function isConnected(d) {
+          if (!d) return false;
+          return !!(d.channelName || Number(d.subscribers) > 0 || Number(d.videosCount) > 0 || d.note);
+        }
+
+        function renderStation(st) {
+          var s = state[st.n];
+          var d = s.stats || {};
+          var connected = isConnected(d);
+
+          var statusEl = document.getElementById("status-" + st.n);
+          if (connected) {
+            statusEl.innerHTML = '<span class="dot" style="background:var(--green)"></span>متصلة';
+            statusEl.style.background = "var(--green-soft)";
+            statusEl.style.color = "var(--green)";
+          }
+          document.getElementById("subs-" + st.n).textContent = connected ? fmt(d.subscribers) : "—";
+          document.getElementById("views-" + st.n).textContent = connected ? fmt(d.views) : "—";
+          document.getElementById("likes-" + st.n).textContent = connected ? fmt(d.likes) : "—";
+          document.getElementById("videos-" + st.n).textContent = connected ? fmt(d.videosCount) : "—";
+          if (d.channelName) {
+            document.getElementById("ch-" + st.n).textContent = "قناة: " + d.channelName;
+          }
+
+          var box = document.getElementById("updates-" + st.n);
+          var items = [];
+          if (s.note && s.note.note) {
+            items.push('<div style="border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe;">' + esc(s.note.note) + (s.note.at ? '<div style="font-size:.78rem;color:var(--ink-3);margin-top:4px;">' + esc(s.note.at) + '</div>' : '') + '</div>');
+          }
+          if (d.note) {
+            items.push('<div style="border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe;">' + esc(d.note) + '</div>');
+          }
+          if (Array.isArray(d.videos)) {
+            d.videos.forEach(function (v) {
+              var title = (v && typeof v === "object") ? (v.title || v.url || "") : String(v);
+              var url = (v && typeof v === "object") ? (v.url || "") : "";
+              if (!title && !url) return;
+              items.push('<div style="border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe;">🎬 ' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(title || url) + '</a>' : esc(title)) + '</div>');
+            });
+          }
+          if (items.length) {
+            box.innerHTML = items.join("") + (s.updatedAt ? '<div style="font-size:.78rem;color:var(--ink-3);">آخر تقرير: ' + esc(new Date(s.updatedAt).toLocaleString("ar-EG")) + '</div>' : '');
+          }
+        }
+
+        function renderTotals() {
+          var subs = 0, views = 0, likes = 0, videos = 0, any = false;
+          STATIONS.forEach(function (st) {
+            var d = (state[st.n].stats) || {};
+            if (!isConnected(d)) return;
+            any = true;
+            subs += Number(d.subscribers) || 0;
+            views += Number(d.views) || 0;
+            likes += Number(d.likes) || 0;
+            videos += Number(d.videosCount) || 0;
+          });
+          document.getElementById("total-subs").textContent = any ? fmt(subs) : "—";
+          document.getElementById("total-views").textContent = any ? fmt(views) : "—";
+          document.getElementById("total-likes").textContent = any ? fmt(likes) : "—";
+          document.getElementById("total-videos").textContent = any ? fmt(videos) : "—";
+        }
+
+        function pollStation(st) {
+          fetchJson(statsUrl(st)).then(function (obj) {
+            if (obj && obj.data && obj.data.accessKey === st.key) {
+              state[st.n].stats = obj.data;
+              state[st.n].updatedAt = obj.updatedAt || null;
+            }
+            return fetchJson(noteUrl(st));
+          }).then(function (obj) {
+            if (obj && obj.data && obj.data.accessKey === st.key && obj.data.note) {
+              state[st.n].note = obj.data;
+            }
+            renderStation(st);
+            renderTotals();
+          }).catch(function () { /* keep waiting state; retry next round */ });
+        }
+
+        function pollAll() {
+          STATIONS.forEach(pollStation);
+        }
+        pollAll();
+        setInterval(pollAll, 30000);
+
+        /* ---------- Instructions: copy + send (PUT to the real store) ---------- */
+        document.getElementById("instr-copy").addEventListener("click", function () {
+          var target = document.getElementById("instr-target").value;
+          var text = document.getElementById("instr-text").value.trim();
+          var label = target === "all" ? "كل المحطات" : ("المحطة " + target);
+          var st = target === "all" ? STATIONS[0] : STATIONS[Number(target) - 1];
+          var out = "تعليمات — " + label + "\n\n" + text +
+            "\n\nالوكيل يستلم التعليمات الجديدة عبر طلب واحد بدون تسجيل دخول:\nGET " + instrUrl(st) + "\n(الرد JSON وفيه data.text)";
+          copyText(out, this);
+        });
+
+        var sendBtn = document.createElement("button");
+        sendBtn.className = "btn-primary";
+        sendBtn.id = "instr-send";
+        sendBtn.type = "button";
+        sendBtn.textContent = "إرسال التعليمات للمحطة";
+        sendBtn.style.background = "#12805c";
+        document.querySelector(".instr-actions").appendChild(sendBtn);
+
+        sendBtn.addEventListener("click", function () {
+          var target = document.getElementById("instr-target").value;
+          var text = document.getElementById("instr-text").value.trim();
+          if (!text) { showToast("اكتب التعليمات أولًا"); return; }
+          var targets = target === "all" ? STATIONS : [STATIONS[Number(target) - 1]];
+          var btn = this;
+          btn.disabled = true;
+          var done = 0, failed = 0;
+          targets.forEach(function (st) {
+            fetch(instrUrl(st), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: "yt-station-" + st.n + "-instructions", data: { accessKey: st.key, text: text, updatedAt: new Date().toISOString() } })
+            }).then(function (r) { if (r.ok) done++; else failed++; })
+            .catch(function () { failed++; })
+            .finally(function () {
+              if (done + failed === targets.length) {
+                btn.disabled = false;
+                if (failed === 0) { showToast("تم إرسال التعليمات ✓"); }
+                else { showToast("تعذّر الإرسال — حاول مرة أخرى"); }
+              }
+            });
+          });
+        });
+      })();
+    </script>
+
+  </body>
+</html>
