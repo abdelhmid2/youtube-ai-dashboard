@@ -122,6 +122,10 @@
       .copy-btn svg { width: 15px; height: 15px; stroke: currentColor; }
       .copy-btn:hover { background: var(--surface-soft); }
       .copy-btn.ok { background: var(--green-soft); color: var(--green); border-color: #bfe6d4; }
+      .dl-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 7px 13px; font-size: .85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin: 4px 18px 16px; }
+      .dl-btn svg { width: 15px; height: 15px; stroke: currentColor; }
+      .dl-btn:hover { background: var(--surface-soft); }
+      .live-line { font-size: .85rem !important; color: var(--ink-3); margin-top: 4px !important; }
 
       .codeblock {
         direction: ltr; text-align: left; background: #101828; color: #d6e4f0;
@@ -220,6 +224,7 @@
           لوحة تحكم قنوات يوتيوب
         </h1>
         <p>خمس محطات مستقلة، كل محطة مخصصة لوكيل ذكاء اصطناعي يدير قناة يوتيوب واحدة. كل محطة لها تكوين ربط ورابط ومفتاح وصول خاص بها، والوكيل يرسل إحصائيات قناته فتظهر هنا: المشتركين والمشاهدات والإعجاب والفيديوهات وآخر التحديثات.</p>
+        <p class="live-line" id="live-line">التحديث تلقائي كل 30 ثانية — آخر تحديث: —</p>
       </header>
 
       <section class="totals" aria-label="إجماليات الشبكة">
@@ -249,6 +254,8 @@
           <div class="t-note">بانتظار أول تقرير</div>
         </div>
       </section>
+
+      <div style="margin-bottom:18px"><button class="btn-primary" id="download-all" type="button">تنزيل كل الإحصائيات (ملف CSV)</button></div>
 
       <main class="stations" id="stations"></main>
 
@@ -539,6 +546,8 @@
               '<div id="updates-' + st.n + '"><div class="empty">لا توجد تحديثات بعد — ستظهر هنا تقارير الوكيل وفيديوهاته الجديدة أول ما يربط نفسه.</div></div>' +
             '</div>' +
 
+            '<button class="dl-btn" type="button" data-download="' + st.n + '"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>تنزيل إحصائيات هذه المحطة (ملف CSV)</button>' +
+
             '<div class="config" id="config-' + st.n + '">' +
               '<h3>' + ICONS.gear + 'تكوين الربط</h3>' +
 
@@ -601,6 +610,10 @@
               cfg.style.display = showing ? "none" : "";
               btn.textContent = showing ? "عرض تكوين الربط" : "إخفاء تكوين الربط";
             }
+          } else if (btn.hasAttribute("data-download")) {
+            var st2 = STATIONS[Number(btn.getAttribute("data-download")) - 1];
+            downloadCSV("station-" + st2.n + "-stats.csv", stationRows(st2));
+            showToast("تم تنزيل الملف ✓");
           }
         });
 
@@ -713,9 +726,47 @@
 
         function pollAll() {
           STATIONS.forEach(pollStation);
+          var ll = document.getElementById("live-line");
+          if (ll) ll.textContent = "التحديث تلقائي كل 30 ثانية — آخر تحديث: " + new Date().toLocaleString("ar-EG");
         }
         pollAll();
         setInterval(pollAll, 30000);
+
+        /* ---------- Download stats as a CSV file (works on mobile too) ---------- */
+        function csvCell(v) {
+          var s = String(v == null ? "" : v).replace(/"/g, '""');
+          return '"' + s + '"';
+        }
+        function stationRows(st) {
+          var d = (state[st.n].stats) || {};
+          var vids = Array.isArray(d.videos) ? d.videos : [];
+          var rows = [];
+          if (!vids.length) {
+            rows.push([st.n, d.channelName || "", d.subscribers || 0, d.views || 0, d.likes || 0, d.videosCount || 0, "", "", "", "", d.note || ""]);
+          } else {
+            vids.forEach(function (v) {
+              rows.push([st.n, d.channelName || "", d.subscribers || 0, d.views || 0, d.likes || 0, d.videosCount || 0, (v && v.title) || "", (v && v.url) || "", (v && v.views) || "", (v && v.likes) || "", d.note || ""]);
+            });
+          }
+          return rows;
+        }
+        function downloadCSV(filename, rows) {
+          var head = ["المحطة", "القناة", "مشتركين", "مشاهدات", "إعجاب", "فيديوهات", "عنوان الفيديو", "رابط الفيديو", "مشاهدات الفيديو", "إعجاب الفيديو", "آخر ملاحظة"];
+          var lines = [head.map(csvCell).join(",")].concat(rows.map(function (r) { return r.map(csvCell).join(","); }));
+          var blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        }
+        document.getElementById("download-all").addEventListener("click", function () {
+          var rows = [];
+          STATIONS.forEach(function (st) { rows = rows.concat(stationRows(st)); });
+          downloadCSV("youtube-dashboard-all-stats.csv", rows);
+          showToast("تم تنزيل الملف ✓");
+        });
 
         /* ---------- Instructions: copy + send (PUT to the real store) ---------- */
         document.getElementById("instr-copy").addEventListener("click", function () {
