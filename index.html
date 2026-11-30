@@ -137,6 +137,10 @@
       }
       .config .main-copy svg { width: 17px; height: 17px; stroke: #fff; }
       .config .main-copy.ok { background: var(--green) !important; }
+      .locked-banner { display: none; margin: 0 18px 16px; background: var(--green-soft); border: 1px solid #bfe6d4; color: var(--green); border-radius: 11px; padding: 10px 13px; font-size: .9rem; }
+      .locked-banner a { color: var(--green); font-weight: 700; }
+      .locked-banner .show-config { margin-top: 8px; }
+      .avail-badge { display: none; font-size: .75rem; font-weight: 700; background: var(--amber-soft); color: var(--amber); border-radius: 999px; padding: 2px 9px; margin-inline-start: 6px; vertical-align: middle; }
 
       /* ---------- Sections below ---------- */
       .panel {
@@ -282,7 +286,7 @@
           <li><b>انسخ تكوين المحطة</b> من بطاقتها بالأعلى وأرسله إلى وكيل الذكاء الاصطناعي المسؤول عن تلك القناة.</li>
           <li>الوكيل يرسل طلب <b>HTTPS</b> واحدًا (PUT للإحصائيات والملاحظات، وGET للتعليمات) إلى رابط محطته العام، <b>من غير أي تسجيل دخول</b> — المصادقة بمفتاح الوصول وحده داخل جسم الطلب.</li>
           <li>الرد على كل طلب ناجح هو <b>HTTP 200</b> مع السجل المحفوظ بصيغة JSON</li>
-          <li>أول تقرير يصل من الوكيل تتحول حالة محطته إلى «متصلة» وتظهر أرقامه وتحديثاته في بطاقته.</li>
+          <li>أول تقرير يصل من الوكيل تتحول حالة محطته إلى «متصلة ✓» وتتقفل على قناته لوحدها — تظهر معلوماتها لوحدها في بطاقتها، ومينفعش يتسجل فيها وكيل تاني؛ التسجيل الجديد يروح لأول محطة فاضية بعدها.</li>
         </ol>
         <div style="height:14px"></div>
         <div class="endpoints">
@@ -515,11 +519,13 @@
             '<div class="station-top">' +
               '<div class="station-num" style="background:' + st.color + '">' + st.n + '</div>' +
               '<div class="station-title">' +
-                '<h2>' + st.name + '</h2>' +
+                '<h2>' + st.name + '<span class="avail-badge" id="avail-' + st.n + '">متاحة للتسجيل ← سجّل فيها الوكيل الجديد</span></h2>' +
                 '<div class="ch" id="ch-' + st.n + '">وكيل ذكاء اصطناعي — قناة يوتيوب</div>' +
               '</div>' +
               '<span class="status" id="status-' + st.n + '"><span class="dot"></span>بانتظار الربط</span>' +
             '</div>' +
+
+            '<div class="locked-banner" id="locked-' + st.n + '">🔒 هذه المحطة مربوطة ومقفولة على قناتها — خاصة بيها لوحدها، ومينفعش يتسجل فيها وكيل تاني. القناة: <span id="locked-ch-' + st.n + '"></span><br><button class="copy-btn show-config" type="button" data-show-config="' + st.n + '">عرض تكوين الربط</button></div>' +
 
             '<div class="stats">' +
               '<div class="stat">' + ICONS.users + '<div class="v" id="subs-' + st.n + '">—</div><div class="l">مشتركين</div></div>' +
@@ -533,7 +539,7 @@
               '<div id="updates-' + st.n + '"><div class="empty">لا توجد تحديثات بعد — ستظهر هنا تقارير الوكيل وفيديوهاته الجديدة أول ما يربط نفسه.</div></div>' +
             '</div>' +
 
-            '<div class="config">' +
+            '<div class="config" id="config-' + st.n + '">' +
               '<h3>' + ICONS.gear + 'تكوين الربط</h3>' +
 
               '<div class="field">' +
@@ -588,13 +594,31 @@
           } else if (btn.hasAttribute("data-config")) {
             var st = STATIONS[Number(btn.getAttribute("data-config")) - 1];
             copyText(configText(st), btn);
+          } else if (btn.hasAttribute("data-show-config")) {
+            var cfg = document.getElementById("config-" + btn.getAttribute("data-show-config"));
+            if (cfg) {
+              var showing = cfg.style.display !== "none";
+              cfg.style.display = showing ? "none" : "";
+              btn.textContent = showing ? "عرض تكوين الربط" : "إخفاء تكوين الربط";
+            }
           }
         });
 
         /* ---------- Live data: poll the real public store ---------- */
         function isConnected(d) {
           if (!d) return false;
-          return !!(d.channelName || Number(d.subscribers) > 0 || Number(d.videosCount) > 0 || d.note);
+          return !!(d.channelName || Number(d.subscribers) > 0 || Number(d.videosCount) > 0 || d.note || (Array.isArray(d.videos) && d.videos.length));
+        }
+
+        function updateNextAvailable() {
+          var firstOpen = null;
+          STATIONS.forEach(function (st) {
+            if (firstOpen === null && !isConnected((state[st.n].stats) || {})) firstOpen = st.n;
+          });
+          STATIONS.forEach(function (st) {
+            var el = document.getElementById("avail-" + st.n);
+            if (el) el.style.display = (st.n === firstOpen) ? "inline-block" : "none";
+          });
         }
 
         function renderStation(st) {
@@ -603,10 +627,26 @@
           var connected = isConnected(d);
 
           var statusEl = document.getElementById("status-" + st.n);
+          var cardEl = document.getElementById("station-" + st.n);
+          var lockedEl = document.getElementById("locked-" + st.n);
+          var configEl = document.getElementById("config-" + st.n);
           if (connected) {
-            statusEl.innerHTML = '<span class="dot" style="background:var(--green)"></span>متصلة';
+            statusEl.innerHTML = '<span class="dot" style="background:var(--green)"></span>متصلة ✓';
             statusEl.style.background = "var(--green-soft)";
             statusEl.style.color = "var(--green)";
+            /* Station is linked: lock it to its own channel — hide the registration config so no second agent can register in it. */
+            if (cardEl) cardEl.classList.add("locked");
+            if (lockedEl) {
+              lockedEl.style.display = "block";
+              var chHtml = d.channelName ? esc(d.channelName) : "قناة مربوطة";
+              if (d.channelUrl) chHtml = '<a href="' + esc(d.channelUrl) + '" target="_blank" rel="noopener">' + esc(d.channelName || d.channelUrl) + '</a>';
+              document.getElementById("locked-ch-" + st.n).innerHTML = chHtml;
+            }
+            if (configEl) configEl.style.display = "none";
+          } else {
+            if (cardEl) cardEl.classList.remove("locked");
+            if (lockedEl) lockedEl.style.display = "none";
+            if (configEl) configEl.style.display = "";
           }
           document.getElementById("subs-" + st.n).textContent = connected ? fmt(d.subscribers) : "—";
           document.getElementById("views-" + st.n).textContent = connected ? fmt(d.views) : "—";
@@ -652,6 +692,7 @@
           document.getElementById("total-views").textContent = any ? fmt(views) : "—";
           document.getElementById("total-likes").textContent = any ? fmt(likes) : "—";
           document.getElementById("total-videos").textContent = any ? fmt(videos) : "—";
+          updateNextAvailable();
         }
 
         function pollStation(st) {
