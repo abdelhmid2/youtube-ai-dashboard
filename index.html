@@ -255,7 +255,7 @@
         </div>
       </section>
 
-      <div style="margin-bottom:18px"><button class="btn-primary" id="download-all" type="button">تنزيل كل الإحصائيات (ملف CSV)</button></div>
+      <div style="margin-bottom:18px"><button class="btn-primary" id="download-all" type="button">تنزيل كل الإحصائيات (ملف CSV)</button><button class="btn-primary" id="refresh-now" type="button" style="background:#175cd3;margin-inline-start:8px;">تحديث الآن</button></div>
 
       <main class="stations" id="stations"></main>
 
@@ -532,7 +532,7 @@
               '<span class="status" id="status-' + st.n + '"><span class="dot"></span>بانتظار الربط</span>' +
             '</div>' +
 
-            '<div class="locked-banner" id="locked-' + st.n + '">🔒 هذه المحطة مربوطة ومقفولة على قناتها — خاصة بيها لوحدها، ومينفعش يتسجل فيها وكيل تاني. القناة: <span id="locked-ch-' + st.n + '"></span><br><button class="copy-btn show-config" type="button" data-show-config="' + st.n + '">عرض تكوين الربط</button></div>' +
+            '<div class="locked-banner" id="locked-' + st.n + '">🔒 هذه المحطة مربوطة ومقفولة على قناتها — خاصة بيها لوحدها، ومينفعش يتسجل فيها وكيل تاني. القناة: <span id="locked-ch-' + st.n + '"></span><br><button class="copy-btn" type="button" data-unlink="' + st.n + '" style="color:var(--red);border-color:#f5c6c0;margin-top:8px;">إلغاء الربط</button></div>' +
 
             '<div class="stats">' +
               '<div class="stat">' + ICONS.users + '<div class="v" id="subs-' + st.n + '">—</div><div class="l">مشتركين</div></div>' +
@@ -603,13 +603,21 @@
           } else if (btn.hasAttribute("data-config")) {
             var st = STATIONS[Number(btn.getAttribute("data-config")) - 1];
             copyText(configText(st), btn);
-          } else if (btn.hasAttribute("data-show-config")) {
-            var cfg = document.getElementById("config-" + btn.getAttribute("data-show-config"));
-            if (cfg) {
-              var showing = cfg.style.display !== "none";
-              cfg.style.display = showing ? "none" : "";
-              btn.textContent = showing ? "عرض تكوين الربط" : "إخفاء تكوين الربط";
-            }
+          } else if (btn.hasAttribute("data-unlink")) {
+            var st3 = STATIONS[Number(btn.getAttribute("data-unlink")) - 1];
+            if (!confirm("متأكد إنك عايز تلغي ربط " + st3.name + "؟ هيتمسح اسم القناة وأرقامها من المحطة وترجع فاضية للربط من جديد.")) return;
+            btn.disabled = true;
+            var emptyStats = { name: "yt-station-" + st3.n + "-stats", data: { accessKey: st3.key, channelName: "", channelUrl: "", subscribers: 0, views: 0, likes: 0, videosCount: 0, videos: [], note: "" } };
+            var emptyNote = { name: "yt-station-" + st3.n + "-note", data: { accessKey: st3.key, note: "", at: "" } };
+            Promise.all([
+              fetch(statsUrl(st3), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(emptyStats) }),
+              fetch(noteUrl(st3), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(emptyNote) })
+            ]).then(function () {
+              state[st3.n] = { stats: null, note: null, updatedAt: null };
+              renderStation(st3); renderTotals(); updateNextAvailable();
+              showToast("تم إلغاء الربط — المحطة بقت فاضية");
+            }).catch(function () { showToast("تعذّر إلغاء الربط — حاول مرة أخرى"); })
+            .finally(function () { btn.disabled = false; });
           } else if (btn.hasAttribute("data-download")) {
             var st2 = STATIONS[Number(btn.getAttribute("data-download")) - 1];
             downloadCSV("station-" + st2.n + "-stats.csv", stationRows(st2));
@@ -660,6 +668,7 @@
             if (cardEl) cardEl.classList.remove("locked");
             if (lockedEl) lockedEl.style.display = "none";
             if (configEl) configEl.style.display = "";
+            document.getElementById("ch-" + st.n).textContent = "وكيل ذكاء اصطناعي — قناة يوتيوب";
           }
           document.getElementById("subs-" + st.n).textContent = connected ? fmt(d.subscribers) : "—";
           document.getElementById("views-" + st.n).textContent = connected ? fmt(d.views) : "—";
@@ -687,6 +696,8 @@
           }
           if (items.length) {
             box.innerHTML = items.join("") + (s.updatedAt ? '<div style="font-size:.78rem;color:var(--ink-3);">آخر تقرير: ' + esc(new Date(s.updatedAt).toLocaleString("ar-EG")) + '</div>' : '');
+          } else {
+            box.innerHTML = '<div class="empty">لا توجد تحديثات بعد — ستظهر هنا تقارير الوكيل وفيديوهاته الجديدة أول ما يربط نفسه.</div>';
           }
         }
 
@@ -766,6 +777,10 @@
           STATIONS.forEach(function (st) { rows = rows.concat(stationRows(st)); });
           downloadCSV("youtube-dashboard-all-stats.csv", rows);
           showToast("تم تنزيل الملف ✓");
+        });
+        document.getElementById("refresh-now").addEventListener("click", function () {
+          pollAll();
+          showToast("تم التحديث ✓");
         });
 
         /* ---------- Instructions: copy + send (PUT to the real store) ---------- */
