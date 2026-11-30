@@ -224,8 +224,10 @@
           لوحة تحكم قنوات يوتيوب
         </h1>
         <p>خمس محطات مستقلة، كل محطة مخصصة لوكيل ذكاء اصطناعي يدير قناة يوتيوب واحدة. كل محطة لها تكوين ربط ورابط ومفتاح وصول خاص بها، والوكيل يرسل إحصائيات قناته فتظهر هنا: المشتركين والمشاهدات والإعجاب والفيديوهات وآخر التحديثات.</p>
-        <p class="live-line" id="live-line">التحديث تلقائي كل 30 ثانية — آخر تحديث: —</p>
+        <p class="live-line" id="live-line">التحديث تلقائي كل 5 دقائق — أو دوس «تحديث الآن» — آخر تحديث: —</p>
       </header>
+
+      <div id="quota-banner" style="display:none;background:#fdf3e3;border:1px solid #f5d9a8;color:#b54708;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-weight:600;">تنبيه: خدمة البيانات المجانية وصلت لحدها اليومي (50 طلب) — بيانات قنواتك محفوظة ومتضيعش، والأرقام هترجع تظهر لوحدها بعد ما يتجدد الحد. وقفنا التحديث كل 30 ثانية عشان الحد ميخلصش بسرعة — استخدم زر «تحديث الآن».</div>
 
       <section class="totals" aria-label="إجماليات الشبكة">
         <div class="total">
@@ -724,24 +726,41 @@
             if (obj && obj.data && obj.data.accessKey === st.key) {
               state[st.n].stats = obj.data;
               state[st.n].updatedAt = obj.updatedAt || null;
+              renderStation(st);
+              renderTotals();
+              /* Notes are fetched ONLY for stations that are already linked, to save the free service's tiny daily quota. */
+              if (isConnected(obj.data)) {
+                fetchJson(noteUrl(st)).then(function (nobj) {
+                  if (nobj && nobj.data && nobj.data.accessKey === st.key && nobj.data.note) {
+                    state[st.n].note = nobj.data;
+                    renderStation(st);
+                  }
+                }).catch(function () { /* notes are optional; stats already shown */ });
+              }
+            } else {
+              renderStation(st);
+              renderTotals();
             }
-            return fetchJson(noteUrl(st));
-          }).then(function (obj) {
-            if (obj && obj.data && obj.data.accessKey === st.key && obj.data.note) {
-              state[st.n].note = obj.data;
-            }
-            renderStation(st);
-            renderTotals();
-          }).catch(function () { /* keep waiting state; retry next round */ });
+          }).catch(function (e) {
+            if (e && String(e.message).indexOf("429") !== -1) showQuotaBanner();
+            /* keep the waiting state; retry on next round or manual refresh */
+          });
+        }
+
+        function showQuotaBanner() {
+          var b = document.getElementById("quota-banner");
+          if (b) b.style.display = "block";
         }
 
         function pollAll() {
           STATIONS.forEach(pollStation);
           var ll = document.getElementById("live-line");
-          if (ll) ll.textContent = "التحديث تلقائي كل 30 ثانية — آخر تحديث: " + new Date().toLocaleString("ar-EG");
+          if (ll) ll.textContent = "التحديث تلقائي كل 5 دقائق — أو دوس «تحديث الآن» — آخر تحديث: " + new Date().toLocaleString("ar-EG");
         }
         pollAll();
-        setInterval(pollAll, 30000);
+        /* No more 30-second polling: the free data service allows only 50 requests/day, and 30s polling burned it in minutes. Refresh every 5 minutes only while the tab is visible. */
+        setInterval(function () { if (!document.hidden) pollAll(); }, 300000);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) pollAll(); });
 
         /* ---------- Download stats as a CSV file (works on mobile too) ---------- */
         function csvCell(v) {
